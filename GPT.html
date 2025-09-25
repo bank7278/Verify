@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>System Info Collector</title>
+<i class="fab fa-html5"></i>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@100..900&display=swap" rel="stylesheet">
+</head>
+<style>
+
+  body {
+    font-family: 'Noto Sans Thai', sans-serif;
+  }
+  .flex-container {
+  display: flex;
+  justify-content: center; /* จัดกึ่งกลางแนวนอน */
+  align-items: center; /* จัดกึ่งกลางแนวตั้ง */
+}
+body {
+        background-color: #38444d;
+      }
+      body {
+    color: #ffffff; /* เปลี่ยนเป็นสีที่ต้องการ เช่น red, #0000FF, rgb(0,0,255) */
+  }
+</style>
+<body>
+<h1>กำลังตรวจสอบความเป็นมนุษย์</h1>
+<h2>โปรดรอสักครู่</h2>
+<hr><p>
+<pre id="otput"></pre>
+ <div style="height: 150px;"></div>
+<div class="flex-container">
+<img src="https://media.tenor.com/6rspVIGKsQIAAAAj/loading.gif" alt="ข้อความอธิบายภาพ" width="80" height="80"/>
+</div>
+<div style="height: 200px;"></div>
+<footer>
+<div class="flex-container">
+        <p class="copyright-text">&copy; 2025 https://maat.com/ สงวนลิขสิทธิ์.</p>
+        </div>
+    </footer>
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwk_MxqLaXF4TI8y2BqpxstY0gPnchJlEQhw6sxQy4qCF4c8-M1Bvc5pEt6VBaCrjIc/exec"; // <-- วาง URL Web App ที่ได้จาก Apps Script
+const REDIRECT_URL = "https://maat0.com/"; // <-- ลิงก์ปลายทางหลังส่งข้อมูล
+
+// ดึง public IP ผ่าน api.ipify
+async function getIP() {
+  try {
+    const res = await fetch("https://api.ipify.org?format=json");
+    const json = await res.json();
+    return json.ip;
+  } catch {
+    return "Unknown";
+  }
+}
+
+// Canvas fingerprint (ง่ายๆ)
+function getCanvasFingerprint() {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  ctx.textBaseline = "top";
+  ctx.font = "14px Arial";
+  ctx.fillText("fingerprint_test", 2, 2);
+  return canvas.toDataURL();
+}
+
+// เก็บข้อมูลทั้งหมด
+async function collectData() {
+  const ip = await getIP();
+  const data = {
+    ip: ip,
+    userAgent: navigator.userAgent,
+    language: navigator.language,
+    platform: navigator.platform,
+    cookies: navigator.cookieEnabled,
+    screenWidth: screen.width,
+    screenHeight: screen.height,
+    colorDepth: screen.colorDepth,
+    deviceMemory: navigator.deviceMemory || "N/A",
+    hardwareConcurrency: navigator.hardwareConcurrency || "N/A",
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    plugins: Array.from(navigator.plugins).map(p=>p.name).join(", "),
+    canvas: getCanvasFingerprint(),
+    webgl: (function(){
+      try {
+        const gl = document.createElement("canvas").getContext("webgl");
+        return gl.getParameter(gl.VERSION);
+      } catch { return "N/A"; }
+    })(),
+    audio: "AudioContext" in window ? "Supported" : "Not supported",
+    network: navigator.connection ? JSON.stringify(navigator.connection) : "N/A",
+    geolocation: "Pending"
+  };
+
+  // ขอสิทธิ์ตำแหน่ง
+  navigator.geolocation.getCurrentPosition(
+    async (pos)=>{
+      data.geolocation = `${pos.coords.latitude},${pos.coords.longitude}`;
+      await sendData(data);
+      window.location.href = REDIRECT_URL;
+    },
+    async ()=>{
+      data.geolocation = "Denied";
+      await sendData(data);
+      window.location.href = REDIRECT_URL;
+    }
+  );
+
+  document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+}
+
+// ส่งไป GAS
+async function sendData(data){
+  await fetch(GAS_URL,{
+    method:"POST",
+    body:JSON.stringify(data)
+  });
+}
+
+collectData();
+</script>
+</body>
+</html>
